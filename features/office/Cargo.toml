@@ -1,0 +1,33 @@
+[package]
+name = "opencode-feature-office"
+version = "0.0.1"
+description = "Word, Excel and PowerPoint previews for Rune apps: worker threads, Vello GPU compositor, page viewer and interactive spreadsheet grid"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+# The engines in a library of their own (`crates/office-library`), loaded when the first file
+# opens, instead of in the exe. The build must then ship that library beside the app.
+library = []
+
+[dependencies]
+browser-policy = { path = "../../crates/browser-policy" }
+harness-log = { path = "../../crates/harness-log" }
+bytemuck = { version = "1", features = ["derive"] }
+net-trust = { path = "../../crates/net-trust" }
+office-preview = { path = "../../crates/office-preview" }
+opencode-kernel = { path = "../../crates/opencode-kernel" }
+opencode-ui = { path = "../../crates/opencode-ui" }
+rune.workspace = true
+rune-theme-opencode.workspace = true
+vello = { version = "0.11", default-features = false, features = ["wgpu"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq = { workspace = true, features = ["rustls"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+ureq-web = { path = "../../crates/ureq-web" }
+
+[lints]
+workspace = true
