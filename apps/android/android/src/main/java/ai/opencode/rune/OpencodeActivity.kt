@@ -43,6 +43,9 @@ class OpencodeActivity : RuneActivity() {
         val nativeLibDir = applicationInfo.nativeLibraryDir
         refreshBinarySymlink(File(nativeLibDir, "libopencode_cli.so"), File(binDir, "opencode"))
         refreshBinarySymlink(File(nativeLibDir, "libopencode_rg.so"), File(binDir, "rg"))
+        val ptyBinPath = File(nativeLibDir, "libopencode_pty.so").absolutePath
+        val rustPtyLibPath = File(nativeLibDir, "librust_pty_bun.so").absolutePath
+        val dlfixLibPath = File(nativeLibDir, "libopencode_dlfix.so").absolutePath
 
         val defaultProjects = if (hasExternalStorageAccess()) {
             File(Environment.getExternalStorageDirectory(), "OpenCode").apply { mkdirs() }
@@ -67,6 +70,11 @@ class OpencodeActivity : RuneActivity() {
         Os.setenv("OPENCODE_ANDROID_NATIVE_LIB_DIR", nativeLibDir, true)
         Os.setenv("OPENCODE_ANDROID_PROJECTS_DIR", defaultProjects.absolutePath, true)
         Os.setenv("OPENCODE_DISABLE_FFF", "1", true)
+        Os.setenv("OPENCODE_DISABLE_FILEWATCHER", "1", true)
+        Os.setenv("OPENCODE_FILEWATCHER_DISABLE", "1", true)
+        Os.setenv("OPENCODE_PTY_BIN", ptyBinPath, true)
+        Os.setenv("BUN_PTY_LIB", rustPtyLibPath, true)
+        Os.setenv("LD_PRELOAD", dlfixLibPath, true)
         Os.setenv("OPENCODE_PTY_SOCKET_DIR", tmp, true)
         Os.setenv("NO_PROXY", "127.0.0.1,localhost,::1", true)
         Os.setenv("no_proxy", "127.0.0.1,localhost,::1", true)
