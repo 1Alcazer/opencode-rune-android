@@ -93,11 +93,22 @@ pub(super) fn resolve(env: &BTreeMap<String, String>, isolated: bool) -> Result<
 /// (packages/desktop/src/main/service/sidecar-probe.ts:18-36). Returns None when no bundled
 /// CLI is present or when running on the beta channel.
 pub(super) fn bundled_probe_version() -> Option<String> {
-    if build_channel() == "beta" {
+    if build_channel() == "beta" || android_bundled_cli().is_some() {
         return None;
     }
     let bundled = find_bundled_cli(false)?;
     read_bundled_version_file(&bundled)
+}
+
+pub(super) fn android_bundled_cli() -> Option<PathBuf> {
+    #[cfg(target_os = "android")]
+    if let Some(dir) = std::env::var_os("OPENCODE_ANDROID_NATIVE_LIB_DIR").filter(|s| !s.is_empty()) {
+        let p = PathBuf::from(dir).join("libopencode_cli.so");
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    None
 }
 
 fn build_channel() -> &'static str {
@@ -231,7 +242,11 @@ fn resolve_uncached(env: &BTreeMap<String, String>, isolated: bool) -> Result<Re
     // 2. Bundled opencode-cli shipped alongside this app (desktop-cli.ts:74-86).
     if let Some(bundled) = find_bundled_cli(isolated) {
         let version = bundled_version(&bundled)?;
-        let (binary, staged) = if packaged() || isolated {
+        let no_stage = cfg!(target_os = "android")
+            && bundled.file_name().is_some_and(|n| n == "libopencode_cli.so");
+        let (binary, staged) = if no_stage {
+            (bundled, None)
+        } else if packaged() || isolated {
             let dest = stage_cli(&bundled, &version)?;
             (dest.clone(), Some(dest))
         } else {
@@ -254,6 +269,9 @@ fn resolve_uncached(env: &BTreeMap<String, String>, isolated: bool) -> Result<Re
 }
 
 fn find_bundled_cli(isolated: bool) -> Option<PathBuf> {
+    if let Some(android_cli) = android_bundled_cli() {
+        return Some(android_cli);
+    }
     let exe = std::env::current_exe().ok()?;
     let exe_dir = exe.parent()?;
     let name = if !packaged() && isolated { dev_executable_name() } else { executable_name() };

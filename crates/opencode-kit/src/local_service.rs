@@ -57,14 +57,23 @@ fn candidate_paths(var: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
     let xdg = |k: &str, fallback: &[&str]| set(k).or_else(|| Some(fallback.iter().fold(home.clone()?, |p, part| p.join(part))));
     let local = var("OPENCODE_DESKTOP_SERVER_CHANNEL").is_some_and(|c| c == "local");
     let registration = if local { "service-local.json" } else { "service.json" };
-    [
+    let mut paths: Vec<PathBuf> = [
         xdg("XDG_STATE_HOME", &[".local", "state"]).map(|d| d.join("opencode").join(registration)),
         set("OPENCODE_CONFIG_DIR").map(|d| d.join("service.json")),
-        xdg("XDG_CONFIG_HOME", &[".config"]).map(|d| d.join("opencode").join("service.json")),
+        xdg("XDG_CONFIG_HOME", &[".config"]).map(|d| d.join("opencode").join(registration)),
     ]
     .into_iter()
     .flatten()
-    .collect()
+    .collect();
+    if cfg!(target_os = "android") && !local {
+        if let Some(state_dir) = xdg("XDG_STATE_HOME", &[".local", "state"]) {
+            paths.push(state_dir.join("opencode").join("service-android-termux.json"));
+        }
+        if let Some(config_dir) = xdg("XDG_CONFIG_HOME", &[".config"]) {
+            paths.push(config_dir.join("opencode").join("service-android-termux.json"));
+        }
+    }
+    paths
 }
 
 pub fn read_local_service_from(paths: &[PathBuf]) -> Option<LocalService> {

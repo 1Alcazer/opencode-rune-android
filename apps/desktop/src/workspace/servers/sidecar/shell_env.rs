@@ -45,6 +45,17 @@ pub(super) fn service_env(isolated: bool) -> BTreeMap<String, String> {
         env.insert("XDG_STATE_HOME".into(), data.to_string_lossy().into_owned());
     }
 
+    #[cfg(target_os = "android")]
+    {
+        env.entry("SHELL".into()).or_insert_with(|| "/system/bin/sh".into());
+        env.entry("OPENCODE_DISABLE_FFF".into()).or_insert_with(|| "1".into());
+        if !env.contains_key("OPENCODE_PTY_SOCKET_DIR")
+            && let Some(tmp) = env.get("TMPDIR").cloned()
+        {
+            env.insert("OPENCODE_PTY_SOCKET_DIR".into(), tmp);
+        }
+    }
+
     apply_loopback_no_proxy(&mut env);
     env
 }
@@ -93,7 +104,8 @@ fn apply_loopback_no_proxy(env: &mut BTreeMap<String, String>) {
 fn resolve_user_shell(env_shell: Option<&str>, login_shell: Option<&str>) -> String {
     let env_shell = env_shell.map(str::trim).filter(|s| !s.is_empty());
     let login = login_shell.map(str::trim).filter(|s| !s.is_empty() && *s != "unknown");
-    env_shell.or(login).unwrap_or("/bin/sh").to_owned()
+    let fallback = if cfg!(target_os = "android") { "/system/bin/sh" } else { "/bin/sh" };
+    env_shell.or(login).unwrap_or(fallback).to_owned()
 }
 
 #[cfg(unix)]
@@ -188,6 +200,11 @@ fn probe_shell(shell: &str, mode: &str) -> Probe {
 /// returns `None` on timeout without falling back, falls back to `-l` on non-zero/error.
 #[cfg(unix)]
 fn load_unix_shell_env() -> Option<BTreeMap<String, String>> {
+    if cfg!(target_os = "android") {
+        // Android app sandboxes inherit an explicit environment from OpencodeActivity
+        // and lack desktop login-shell /etc/passwd entries.
+        return None;
+    }
     let env_shell = std::env::var_os("SHELL").and_then(|s| s.into_string().ok());
     let login = super::process::login_shell();
     let shell = resolve_user_shell(env_shell.as_deref(), login.as_deref());

@@ -1,0 +1,93 @@
+package ai.opencode.rune
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.os.Build
+import android.os.IBinder
+
+/**
+ * Keeps the OpenCode Rune native app and its local `opencode serve --service` child daemon
+ * alive while switching apps or running long coding agent turns on Android.
+ */
+class OpencodeServerService : Service() {
+    companion object {
+        private const val CHANNEL_ID = "opencode_server"
+        private const val NOTIF_ID = 1001
+        const val ACTION_STOP = "ai.opencode.rune.ACTION_STOP_SERVICE"
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        ensureChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            if (Build.VERSION.SDK_INT >= 24) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } else {
+                @Suppress("DEPRECATION")
+                stopForeground(true)
+            }
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        startForeground(NOTIF_ID, buildNotification())
+        return START_STICKY
+    }
+
+    private fun ensureChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val nm = getSystemService(NotificationManager::class.java)
+            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    "OpenCode Local Server",
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply {
+                    description = "Keeps the local OpenCode ARM64 server running in the background"
+                    setShowBadge(false)
+                }
+                nm.createNotificationChannel(channel)
+            }
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val openIntent = Intent(this, OpencodeActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val openPending = PendingIntent.getActivity(this, 0, openIntent, piFlags)
+
+        val stopIntent = Intent(this, OpencodeServerService::class.java).apply {
+            action = ACTION_STOP
+        }
+        val stopPending = PendingIntent.getService(this, 1, stopIntent, piFlags)
+
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder(this, CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+
+        return builder
+            .setContentTitle("OpenCode Rune")
+            .setContentText("Local ARM64 server active")
+            .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
+            .setOngoing(true)
+            .setContentIntent(openPending)
+            .addAction(
+                Notification.Action.Builder(null, "Stop", stopPending).build(),
+            )
+            .build()
+    }
+}

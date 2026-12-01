@@ -315,7 +315,13 @@ fn registration_file(reuse: bool, isolated: bool) -> Option<PathBuf> {
     }
     let state = if isolated { crate::dirs::data()? } else { service::state_dir()? };
     let local = std::env::var_os("OPENCODE_DESKTOP_SERVER_CHANNEL").is_some_and(|v| v == "local");
-    let name = if local { "service-local.json" } else { "service.json" };
+    let name = if local {
+        "service-local.json"
+    } else if cfg!(target_os = "android") && cli::android_bundled_cli().is_some() {
+        "service-android-termux.json"
+    } else {
+        "service.json"
+    };
     Some(state.join("opencode").join(name))
 }
 

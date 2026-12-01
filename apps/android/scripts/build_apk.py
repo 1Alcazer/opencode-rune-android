@@ -28,9 +28,10 @@ def make_padding_extra(pad: int, align: int) -> bytes:
 
 
 def verify_apk_alignment(apk_path: Path) -> None:
-    """Verify every LFH stored asset and shared library alignment in a signed APK."""
+    """Verify stored asset alignment and extracted native libraries in a signed APK."""
     found_arsc = False
-    so_count = 0
+    found_cert = False
+    so_names: list[str] = []
     with apk_path.open("rb") as f:
         while True:
             hdr = f.read(30)
@@ -43,17 +44,25 @@ def verify_apk_alignment(apk_path: Path) -> None:
             f.seek(xlen, os.SEEK_CUR)
             doff = f.tell()
             if name.endswith(".so"):
-                assert method == 0, f"{name} must be stored uncompressed (method={method})"
-                assert doff % 16384 == 0, f"{name} offset {doff} is not 16384-aligned (rem={doff % 16384})"
-                so_count += 1
+                if method == 0:
+                    assert doff % 16384 == 0, f"{name} offset {doff} is not 16384-aligned (rem={doff % 16384})"
+                so_names.append(name)
             elif name == "resources.arsc" or name.endswith(".png"):
                 assert method == 0, f"{name} must be stored uncompressed (method={method})"
                 assert doff % 4 == 0, f"{name} offset {doff} is not 4-aligned (rem={doff % 4})"
                 if name == "resources.arsc":
                     found_arsc = True
+            elif name == "assets/cert.pem":
+                found_cert = True
             f.seek(csz, os.SEEK_CUR)
     assert found_arsc, "resources.arsc missing from APK"
-    assert so_count >= 2, f"expected >=2 aligned .so entries, found {so_count}"
+    assert found_cert, "assets/cert.pem missing from APK"
+    for req in (
+        "lib/arm64-v8a/libc++_shared.so",
+        "lib/arm64-v8a/libopencode_android.so",
+        "lib/arm64-v8a/libopencode_cli.so",
+    ):
+        assert req in so_names, f"missing required library {req} in APK (found: {so_names})"
 
 
 def write_aligned_apk(entries: list[tuple[str, bytes, bool]], out_apk: Path) -> None:
@@ -213,7 +222,8 @@ def main() -> None:
             ]
         )
 
-        # Strip debug sections while retaining dynamic symbol table (JNI_OnLoad, etc.).
+        # Strip debug sections from standard ELF libs while retaining dynamic symbols.
+        # NEVER strip libopencode_cli.so: Bun `--compile` appends JS payload after ELF!
         stripped_so = tmp / "libopencode_android.so"
         shutil.copy2(args.so, stripped_so)
         run(["llvm-strip", "--strip-debug", str(stripped_so)])
@@ -228,15 +238,27 @@ def main() -> None:
                 if info.is_dir():
                     continue
                 data = zf.read(info.filename)
-                # Keep resources.arsc uncompressed and 4-byte aligned (required on API 30+).
+                # Keep resources.arsc & PNGs uncompressed and 4-byte aligned (required on API 30+).
                 compress = info.filename != "resources.arsc" and not info.filename.endswith(".png")
                 entries.append((info.filename, data, compress))
+
+        assets_dir = app_dir / "assets"
+        if assets_dir.is_dir():
+            for asset_path in sorted(p for p in assets_dir.rglob("*") if p.is_file()):
+                rel = asset_path.relative_to(assets_dir).as_posix()
+                entries.append((f"assets/{rel}", asset_path.read_bytes(), True))
 
         for dex_path in sorted(dex_dir.glob("classes*.dex")):
             entries.append((dex_path.name, dex_path.read_bytes(), True))
 
-        entries.append(("lib/arm64-v8a/libc++_shared.so", stripped_cxx.read_bytes(), False))
-        entries.append(("lib/arm64-v8a/libopencode_android.so", stripped_so.read_bytes(), False))
+        # Compress extracted native libraries (extractNativeLibs="true") to keep the standalone APK compact.
+        entries.append(("lib/arm64-v8a/libc++_shared.so", stripped_cxx.read_bytes(), True))
+        entries.append(("lib/arm64-v8a/libopencode_android.so", stripped_so.read_bytes(), True))
+        jni_arm64 = app_dir / "jniLibs" / "arm64-v8a"
+        for extra_so in sorted(jni_arm64.glob("*.so")):
+            if extra_so.name in ("libc++_shared.so", "libopencode_android.so"):
+                continue
+            entries.append((f"lib/arm64-v8a/{extra_so.name}", extra_so.read_bytes(), True))
 
         write_aligned_apk(entries, unsigned_apk)
 

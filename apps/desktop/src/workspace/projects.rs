@@ -345,7 +345,7 @@ impl ProjectsHost for App {
     }
 
     fn open_project_dialog(&mut self, tx: &mut Tx) {
-        open_project_dialog(self, tx);
+        App::open_project_dialog(self, tx);
     }
 
     fn open_draft_in(&mut self, server: &ServerKey, directory: &str, _tx: &mut Tx) {
@@ -441,6 +441,25 @@ impl App {
     }
 
     pub fn open_project_dialog(&mut self, tx: &mut Tx) {
+        #[cfg(target_os = "android")]
+        if !self.is_stage() && self.live_server().is_some() {
+            let server = crate::servers::runtime::active(self).clone();
+            let restore_composer = self.before_open_project_dialog();
+            self.project_state_mut().home_menu_open = false;
+            crate::projects::remote_picker::pick_settling(
+                self,
+                &server,
+                opencode_i18n::t!("command.project.open").to_owned(),
+                tx,
+                std::rc::Rc::new(|h, dir, tx| open_project_dir(h, &dir, true, tx)),
+                Some(std::rc::Rc::new(move |h, _tx| {
+                    if restore_composer {
+                        h.restore_composer_focus();
+                    }
+                })),
+            );
+            return;
+        }
         open_project_dialog(self, tx);
     }
 
