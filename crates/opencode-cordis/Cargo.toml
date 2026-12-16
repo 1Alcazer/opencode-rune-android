@@ -1,0 +1,14 @@
+[package]
+name = "opencode-cordis"
+version = "0.1.0"
+description = "Cordis microkernel with temporal/spatial composability and Creator Mode live self-extension for OpenCode Rune"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+
+[lints]
+workspace = true

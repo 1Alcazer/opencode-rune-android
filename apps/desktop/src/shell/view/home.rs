@@ -129,7 +129,20 @@ pub(crate) fn home(s: &App, p: &Pal, [panel_w, panel_h]: [f32; 2], window: [f32;
     if tier == Tier::Narrow && !project_scope {
         // `relative z-40 -mb-3 shrink-0 px-3 pt-3`.
         // Stacks over the Home scroller only, not over the shell's drawer scrim.
-        page = page.child(row().key("home-projects-bar").w_full().px(12.0).pt(12.0).mb(-12.0).child(projects::dropdown_trigger(s, p, selected)).paint_order(1));
+        page = page.child(
+            row()
+                .key("home-projects-bar")
+                .w_full()
+                .px(12.0)
+                .pt(12.0)
+                .mb(-12.0)
+                .gap(6.0)
+                .center_y()
+                .child(projects::dropdown_trigger(s, p, selected).shrink().min_w(0.0))
+                .child(spacer())
+                .child(projects::intel_pills(p))
+                .paint_order(1),
+        );
     }
     // The scroller takes what the dropdown and the foot leave; the provider tip floats over its foot (#64885).
     page = page.child(col().key("home-body").w_full().grow(1.0).shrink().min_h(0.0).child(scroller).children(tip::tip(s, p)));

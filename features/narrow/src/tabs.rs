@@ -55,6 +55,11 @@ fn press_help(host: &mut dyn NarrowHost, tx: &mut Tx) {
     harness_log::open_url(tx, "https://opencode.ai/desktop-feedback");
 }
 
+fn press_intelligence(host: &mut dyn NarrowHost, tab: &str, tx: &mut Tx) {
+    crate::tabs_drawer(host, TabsEvent::Close, tx);
+    host.open_intelligence(tab, tx);
+}
+
 fn pick_tab(host: &mut dyn NarrowHost, uid: &str, tx: &mut Tx) {
     host.select_tab(uid, tx);
     crate::tabs_drawer(host, TabsEvent::Close, tx);
@@ -138,6 +143,27 @@ pub fn drawer<H: NarrowHost + 'static>(s: &H, p: &Pal) -> El {
     if home {
         home_row = home_row.fill(p.layer2);
     }
+    let cordis_btn = button("narrow-tabs-cordis", None, &ic::WORKSPACE_ISOLATED, 14.0, "Cordis", p.text, p.icon)
+        .grow(1.0)
+        .shrink()
+        .min_w(0.0)
+        .focus_inset(p)
+        .hover(p.layer2)
+        .on_press_tx(|s: &mut H, tx: &mut Tx| press_intelligence(s, "cordis", tx));
+    let worlds_btn = button("narrow-tabs-worlds", None, &ic::FORK, 14.0, "Worlds", p.text, p.icon)
+        .grow(1.0)
+        .shrink()
+        .min_w(0.0)
+        .focus_inset(p)
+        .hover(p.layer2)
+        .on_press_tx(|s: &mut H, tx: &mut Tx| press_intelligence(s, "worlds", tx));
+    let jit_btn = button("narrow-tabs-jit", None, &ic::BRAIN, 14.0, "JIT", p.text, p.icon)
+        .grow(1.0)
+        .shrink()
+        .min_w(0.0)
+        .focus_inset(p)
+        .hover(p.layer2)
+        .on_press_tx(|s: &mut H, tx: &mut Tx| press_intelligence(s, "jit", tx));
     let settings = button("narrow-tabs-settings", None, &ic::SETTINGS_GEAR, 14.0, t!("sidebar.settings"), p.faint, p.icon_faint)
         .grow(1.0)
         .shrink()
@@ -167,6 +193,7 @@ pub fn drawer<H: NarrowHost + 'static>(s: &H, p: &Pal) -> El {
                 .pt(8.0)
                 .child(el().key("rule").pin(Some(0.0), Some(0.0), Some(0.0), None).h(hairline).fill(p.border_muted))
                 .child(home_row)
+                .child(row().key("narrow-tabs-intel").w_full().gap(4.0).center_y().child(cordis_btn).child(worlds_btn).child(jit_btn))
                 .child(row().key("narrow-tabs-utility").w_full().gap(4.0).center_y().child(settings).child(help)),
         )
 }

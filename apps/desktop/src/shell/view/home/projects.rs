@@ -71,6 +71,12 @@ pub(super) fn column(s: &App, p: &Pal, selected: Option<&model::Project>, wide: 
 /// `HomeUtilityNav`: Automations, Settings and Help. Under the projects (`lg:flex-col lg:pr-3`, full-width
 /// rows `gap-1`), or along Home's foot, one at each end.
 pub(super) fn utility(p: &Pal, stacked: bool) -> El {
+    let cordis = nav_row(p, "home-cordis", &ic::WORKSPACE_ISOLATED, "Cordis & Creator")
+        .on_press_tx(|s: &mut App, tx: &mut Tx| s.open_cordis(tx));
+    let worlds = nav_row(p, "home-worlds", &ic::FORK, "CoW Worlds")
+        .on_press_tx(|s: &mut App, tx: &mut Tx| s.open_worlds(tx));
+    let jit = nav_row(p, "home-jit", &ic::BRAIN, "Trace-to-WASM JIT")
+        .on_press_tx(|s: &mut App, tx: &mut Tx| s.open_jit(tx));
     let automations = nav_row(p, "home-automations", &crate::automations::CLOCK, t!("automations.title"))
         .on_press_tx(|s: &mut App, tx: &mut Tx| crate::automations::open(s, tx));
     let settings = nav_row(p, "home-settings", &ic::SETTINGS_GEAR, t!("sidebar.settings")).on_press_tx(|s: &mut App, tx: &mut Tx| {
@@ -87,12 +93,43 @@ pub(super) fn utility(p: &Pal, stacked: bool) -> El {
             .w_full()
             .pr(12.0)
             .gap(4.0)
+            .child(cordis.w_full())
+            .child(worlds.w_full())
+            .child(jit.w_full())
             .child(automations.w_full())
             .child(settings.w_full())
             .child(help.w_full());
     }
     // `[&>button]:w-auto`: each as wide as its icon and label.
     row().w_full().gap(4.0).justify_between().child(automations).child(settings).child(help)
+}
+
+/// Compact 1-tap pills for narrow mobile Home (`Creator`, `Worlds`, `JIT`).
+pub(super) fn intel_pills(p: &Pal) -> El {
+    let pill = |key: &'static str, glyph: &'static Icon, label: &'static str| {
+        row()
+            .key(key)
+            .role("button")
+            .label(label)
+            .h(26.0)
+            .px(7.0)
+            .gap(4.0)
+            .center_y()
+            .radius(6.0)
+            .fill(p.layer1)
+            .hover(p.hover)
+            .press(p.pressed)
+            .focus_inset(p)
+            .child(icon(glyph, 12.0).color(p.icon))
+            .child(text(label).font(UI_SMALL).color(p.text))
+    };
+    row()
+        .key("home-intel-pills")
+        .gap(4.0)
+        .center_y()
+        .child(pill("home-pill-cordis", &ic::WORKSPACE_ISOLATED, "Creator").on_press_tx(|s: &mut App, tx: &mut Tx| s.open_cordis(tx)))
+        .child(pill("home-pill-worlds", &ic::FORK, "Worlds").on_press_tx(|s: &mut App, tx: &mut Tx| s.open_worlds(tx)))
+        .child(pill("home-pill-jit", &ic::BRAIN, "JIT").on_press_tx(|s: &mut App, tx: &mut Tx| s.open_jit(tx)))
 }
 
 /// `HomeProjectNavButton`: 28 tall, `px-1.5 gap-2`, the normal (16 pt) icon in icon-muted, the

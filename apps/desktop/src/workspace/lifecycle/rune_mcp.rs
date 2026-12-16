@@ -125,7 +125,8 @@ impl RuneMcpHost for App {
     }
 
     fn dispatch_mcp_call(&mut self, session_id: &str, call: McpCall, tx: &mut Tx) -> Option<McpCall> {
-        crate::plugin_host::mcp_call(self, session_id, call, tx)
+        let call = crate::plugin_host::mcp_call(self, session_id, call, tx)?;
+        crate::surfaces::intelligence::dispatch_mcp_call(self, session_id, call, tx)
     }
 
     fn expire_plugin_calls(&mut self, tx: &mut Tx) -> bool {

@@ -116,6 +116,10 @@ pub trait NarrowHost: opencode_kernel::AppEnv {
 
     /// Opens the Settings screen (after the tabs drawer finishes sliding out).
     fn open_settings(&mut self) {}
+    /// Opens the Cordis / Worlds / JIT studio dialog (from the narrow drawer).
+    fn open_intelligence(&mut self, tab: &str, tx: &mut Tx) {
+        let _ = (tab, tx);
+    }
     /// Starts a new session (from the tabs drawer).
     fn new_session(&mut self, tx: &mut Tx) {
         let _ = tx;

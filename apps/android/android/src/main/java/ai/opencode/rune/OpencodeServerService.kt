@@ -11,14 +11,16 @@ import android.os.Build
 import android.os.IBinder
 
 /**
- * Keeps the OpenCode Rune native app and its local `opencode serve --service` child daemon
- * alive while switching apps or running long coding agent turns on Android.
+ * Keeps the OpenCode Rune native app and its local `opencode serve --service` daemon
+ * alive while switching apps or running long coding turns on Android, with a quick
+ * notification shortcut to the zero-root Control Panel.
  */
 class OpencodeServerService : Service() {
     companion object {
         private const val CHANNEL_ID = "opencode_server"
         private const val NOTIF_ID = 1001
         const val ACTION_STOP = "ai.opencode.rune.ACTION_STOP_SERVICE"
+        const val EXTRA_OPEN_CONTROLS = "ai.opencode.rune.EXTRA_OPEN_CONTROLS"
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -61,7 +63,7 @@ class OpencodeServerService : Service() {
                     "OpenCode Local Server",
                     NotificationManager.IMPORTANCE_LOW,
                 ).apply {
-                    description = "Keeps the local OpenCode ARM64 server running in the background"
+                    description = "Keeps OpenCode 2.5.1 ARM64 + device control bridge running in the background"
                     setShowBadge(false)
                 }
                 nm.createNotificationChannel(channel)
@@ -73,8 +75,13 @@ class OpencodeServerService : Service() {
         val openIntent = Intent(this, OpencodeActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
+        val ctlIntent = Intent(this, OpencodeActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_CONTROLS, true)
+        }
         val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val openPending = PendingIntent.getActivity(this, 0, openIntent, piFlags)
+        val ctlPending = PendingIntent.getActivity(this, 2, ctlIntent, piFlags)
 
         val stopIntent = Intent(this, OpencodeServerService::class.java).apply {
             action = ACTION_STOP
@@ -89,11 +96,14 @@ class OpencodeServerService : Service() {
         }
 
         return builder
-            .setContentTitle("OpenCode Rune")
-            .setContentText("Local ARM64 server active")
+            .setContentTitle("OpenCode Rune 2.5.1")
+            .setContentText("Bionic ARM64 server & device bridge active")
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
             .setOngoing(true)
             .setContentIntent(openPending)
+            .addAction(
+                Notification.Action.Builder(null, "Controls", ctlPending).build(),
+            )
             .addAction(
                 Notification.Action.Builder(null, "Stop", stopPending).build(),
             )

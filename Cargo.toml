@@ -16,6 +16,7 @@ members = [
     "features/find",
     "features/history",
     "features/inbox",
+    "features/intelligence",
     "features/mcp",
     "features/mentions",
     "features/narrow",
@@ -46,7 +47,9 @@ members = [
     "crates/office-library",
     "crates/office-preview",
     "crates/opencode-code-view",
+    "crates/opencode-cordis",
     "crates/opencode-i18n",
+    "crates/opencode-jit",
     "crates/opencode-kernel",
     "crates/opencode-kit",
     "crates/opencode-platform",
@@ -64,6 +67,7 @@ members = [
     "crates/terminal",
     "crates/ureq-web",
     "crates/win-install",
+    "crates/opencode-world",
 ]
 exclude = ["apps/browser-engine"]
 
@@ -252,6 +256,13 @@ codegen-units = 64
 inherits = "release"
 lto = "thin"
 codegen-units = 16
+
+# Optimal ARM64 Android profile: full optimization + thin-LTO + stripped symbols for minimal APK/RSS & max speed.
+[profile.release-android]
+inherits = "release-thin"
+opt-level = 3
+codegen-units = 8
+strip = "symbols"
 
 [profile.perf]
 inherits = "release-quick"

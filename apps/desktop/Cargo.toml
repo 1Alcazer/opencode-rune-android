@@ -48,6 +48,7 @@ browser-policy = { path = "../../crates/browser-policy" }
 harness-log = { path = "../../crates/harness-log" }
 office-preview = { path = "../../crates/office-preview", optional = true }
 opencode-code-view = { path = "../../crates/opencode-code-view" }
+opencode-cordis = { path = "../../crates/opencode-cordis" }
 opencode-feature-annotations = { path = "../../features/annotations" }
 opencode-feature-composer-input = { path = "../../features/composer-input" }
 opencode-feature-connect = { path = "../../features/connect" }
@@ -56,6 +57,8 @@ opencode-feature-files = { path = "../../features/files" }
 opencode-feature-find = { path = "../../features/find" }
 opencode-feature-history = { path = "../../features/history" }
 opencode-feature-inbox = { path = "../../features/inbox" }
+opencode-feature-intelligence = { path = "../../features/intelligence" }
+opencode-jit = { path = "../../crates/opencode-jit" }
 opencode-feature-mcp = { path = "../../features/mcp" }
 opencode-feature-mentions = { path = "../../features/mentions" }
 opencode-feature-narrow = { path = "../../features/narrow" }
@@ -85,6 +88,7 @@ opencode-runtime = { path = "../../crates/opencode-runtime" }
 opencode-search = { path = "../../crates/opencode-search" }
 opencode-storage = { path = "../../crates/opencode-storage" }
 opencode-ui = { path = "../../crates/opencode-ui" }
+opencode-world = { path = "../../crates/opencode-world" }
 opencode-plugin-runtime = { path = "../../crates/opencode-plugin-runtime" }
 opencode-plugin-spec = { path = "../../crates/opencode-plugin-spec" }
 project-icon = { path = "../../crates/project-icon" }
@@ -155,6 +159,7 @@ libc = "0.2"
 [target.'cfg(target_os = "android")'.dependencies]
 browser-pane = { path = "../../crates/browser-pane", features = ["engine"] }
 libc = "0.2"
+sha2 = { version = "0.10", features = ["asm"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 browser-pane = { path = "../../crates/browser-pane", features = ["engine"] }

@@ -198,26 +198,49 @@ def main() -> None:
             [str(p) for p in (args.rune / "crates/rune/android/src/main/java").rglob("*.kt")]
             + [str(p) for p in (app_dir / "android/src/main/java").rglob("*.kt")]
         )
+        java_files = sorted(str(p) for p in (app_dir / "android/src/main/java").rglob("*.java"))
+        classes_dir = tmp / "classes"
+        classes_dir.mkdir()
         run(
             [
                 "kotlinc",
                 "-classpath",
                 str(args.android_jar),
                 "-d",
-                str(jar_out),
+                str(classes_dir),
                 *kt_files,
+                *java_files,
             ]
         )
+        if java_files:
+            run(
+                [
+                    "javac",
+                    "-source",
+                    "11",
+                    "-target",
+                    "11",
+                    "-encoding",
+                    "UTF-8",
+                    "-cp",
+                    f"{args.android_jar}{os.pathsep}{classes_dir}",
+                    "-d",
+                    str(classes_dir),
+                    *java_files,
+                ]
+            )
+        class_files = sorted(str(p) for p in classes_dir.rglob("*.class"))
         run(
             [
                 "d8",
+                "--release",
                 "--min-api",
                 "26",
                 "--lib",
                 str(args.android_jar),
                 "--output",
                 str(dex_dir),
-                str(jar_out),
+                *class_files,
                 str(args.kotlin_stdlib),
             ]
         )
@@ -246,7 +269,7 @@ def main() -> None:
         if assets_dir.is_dir():
             for asset_path in sorted(p for p in assets_dir.rglob("*") if p.is_file()):
                 rel = asset_path.relative_to(assets_dir).as_posix()
-                entries.append((f"assets/{rel}", asset_path.read_bytes(), True))
+                entries.append((f"assets/{rel}", asset_path.read_bytes(), asset_path.suffix != ".gz"))
 
         for dex_path in sorted(dex_dir.glob("classes*.dex")):
             entries.append((dex_path.name, dex_path.read_bytes(), True))

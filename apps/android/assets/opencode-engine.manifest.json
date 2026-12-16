@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "upstream": "anomalyco/opencode",
+  "version": "2.5.1-r1",
+  "bunVersion": "1.4.5",
+  "entry": "index.js",
+  "sha256": "8838db735dab86403f1933a88b20b88db91c58236327268b0cfba1edb8e66e3e",
+  "archiveBytes": 33172823,
+  "unpackedBytes": 51227893,
+  "entries": 710
+}

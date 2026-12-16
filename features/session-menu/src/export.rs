@@ -103,16 +103,17 @@ fn save(host: &mut dyn SessionMenuHost, tx: &mut Tx, target: ExportTarget, name:
                 h.menus_mut().exports.step(&target, Event::Finished);
             }
             Err(e) => failed(h, &target, e),
-            Ok(Some(path)) => {
+            Ok(Some(handle)) => {
                 let Some(deliver) = h.deliverer() else {
                     return failed(h, &target, t!("toast.session.export.failed.description").to_owned());
                 };
                 let job = target.clone();
                 if let Err(e) = rune::task::spawn("session-export-save", move || {
-                    let result = std::fs::write(&path, json);
+                    let result = handle.write_bytes(json.as_bytes());
+                    let display_name = handle.name().to_owned();
                     deliver(Box::new(move |h, _| match result {
                         Ok(()) => saved(h, &job, &name),
-                        Err(e) => failed(h, &job, format!("{}: {e}", path.display())),
+                        Err(e) => failed(h, &job, format!("{display_name}: {e}")),
                     }));
                 }) {
                     failed(h, &target, e.to_string());

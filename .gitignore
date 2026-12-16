@@ -12,3 +12,4 @@ perf/node_modules/
 
 # Bundled prebuilt native ARM64 binaries (attached via GitHub Releases)
 apps/android/jniLibs/
+apps/android/assets/opencode-engine.tar.gz

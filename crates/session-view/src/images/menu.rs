@@ -82,9 +82,9 @@ pub fn run<S: TimelineHost>(s: &mut S, d: &Dragged, id: &str, tx: &mut Tx) -> bo
         SAVE => {
             let Some((bytes, hint)) = s.media_store().image_bytes(d) else { return true };
             let options = FileDialogOptions { title: opencode_i18n::t!("rune.image.save").trim_end_matches('\u{2026}').to_owned(), file_name: Some(save_file_name(&hint, &bytes)), ..Default::default() };
-            tx.save_file(options, move |_: &mut S, answer, _| {
-                if let Ok(Some(path)) = answer
-                    && let Err(e) = std::fs::write(&path, &bytes)
+            tx.pick_save_file(options, move |_: &mut S, answer, _| {
+                if let Ok(Some(handle)) = answer
+                    && let Err(e) = handle.write_bytes(&bytes)
                 {
                     eprintln!("save image: {e}");
                 }

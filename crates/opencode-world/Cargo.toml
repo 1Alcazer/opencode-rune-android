@@ -1,0 +1,20 @@
+[package]
+name = "opencode-world"
+version = "0.1.0"
+description = "Every Step Is a Copy-on-Write World: BLAKE3 CoW snapshots, SQLite state checkpoints, 2PC outbound staging proxy, 4-way speculative branching, and time-travel debugging"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+blake3 = "1.8"
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+ureq.workspace = true
+zstd = "0.13"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

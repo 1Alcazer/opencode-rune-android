@@ -139,6 +139,7 @@ pub fn build() -> Kernel<App> {
     b.with_feature(&crate::tabs::groups::TabGroupsFeature);
     b.with_feature(&crate::tabs::sections::SidebarSectionsFeature);
     b.with_feature(&crate::plugin_host::PluginHostFeature);
+    b.with_feature(&crate::surfaces::intelligence::IntelligenceFeature);
     b.register_overlay(
         OverlayRegistration::<App>::new("overlay.pickers")
             .with_render(crate::overlays::layer::SURFACE_POPOVER, |s, cx| {

@@ -1,0 +1,21 @@
+[package]
+name = "opencode-feature-intelligence"
+version = "0.1.0"
+description = "Cordis Microkernel + Creator Mode, Copy-on-Write Transactional Worlds + 4-Way Branching/Time-Travel, and Trace-to-WASM JIT Distillation Studio for OpenCode (Rune)"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+opencode-cordis = { path = "../../crates/opencode-cordis" }
+opencode-jit = { path = "../../crates/opencode-jit" }
+opencode-kernel = { path = "../../crates/opencode-kernel" }
+opencode-ui = { path = "../../crates/opencode-ui" }
+opencode-world = { path = "../../crates/opencode-world" }
+rune.workspace = true
+rune-kit.workspace = true
+rune-theme-opencode.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

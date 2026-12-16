@@ -5,8 +5,6 @@
 //! (`H: SessionMenuHost + 'static`) appear strictly at `rune::El` view/callback boundaries and
 //! delegate in 1 line to non-generic functions.
 
-use std::path::PathBuf;
-
 use opencode_kit::client::{Server, Write};
 use opencode_kit::model::{SessionInfo, Transcript};
 use opencode_kit::servers::ServerKey;
@@ -52,7 +50,7 @@ pub type HostAction = Box<dyn FnOnce(&mut dyn SessionMenuHost, &mut Tx) + Send>;
 pub type HostDeliverer = Box<dyn Fn(HostAction) + Send + 'static>;
 
 /// Callback invoked once a native save-file dialog completes (`Ok(None)` when cancelled).
-pub type SaveFileDone = Box<dyn FnOnce(&mut dyn SessionMenuHost, Result<Option<PathBuf>, String>, &mut Tx) + Send>;
+pub type SaveFileDone = Box<dyn FnOnce(&mut dyn SessionMenuHost, Result<Option<rune::FileHandle>, String>, &mut Tx) + Send>;
 
 /// Object-safe host boundary for session context menus, inline/dialog rename, undoable delete,
 /// session export, manual unread marks, and per-session hide/mute preferences.

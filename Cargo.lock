@@ -3476,6 +3476,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "opencode-cordis"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "opencode-desktop"
 version = "0.0.1"
 dependencies = [
@@ -3496,6 +3504,7 @@ dependencies = [
  "net-trust",
  "office-preview",
  "opencode-code-view",
+ "opencode-cordis",
  "opencode-feature-annotations",
  "opencode-feature-composer-input",
  "opencode-feature-connect",
@@ -3505,6 +3514,7 @@ dependencies = [
  "opencode-feature-find",
  "opencode-feature-history",
  "opencode-feature-inbox",
+ "opencode-feature-intelligence",
  "opencode-feature-mcp",
  "opencode-feature-mentions",
  "opencode-feature-narrow",
@@ -3526,6 +3536,7 @@ dependencies = [
  "opencode-feature-updater",
  "opencode-feature-workspace-tools",
  "opencode-i18n",
+ "opencode-jit",
  "opencode-kernel",
  "opencode-kit",
  "opencode-platform",
@@ -3536,6 +3547,7 @@ dependencies = [
  "opencode-servers",
  "opencode-storage",
  "opencode-ui",
+ "opencode-world",
  "procwatch",
  "project-icon",
  "rune",
@@ -3727,6 +3739,21 @@ dependencies = [
  "opencode-storage",
  "opencode-ui",
  "rune",
+ "rune-theme-opencode",
+ "serde_json",
+]
+
+[[package]]
+name = "opencode-feature-intelligence"
+version = "0.1.0"
+dependencies = [
+ "opencode-cordis",
+ "opencode-jit",
+ "opencode-kernel",
+ "opencode-ui",
+ "opencode-world",
+ "rune",
+ "rune-kit",
  "rune-theme-opencode",
  "serde_json",
 ]
@@ -4047,6 +4074,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "opencode-jit"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "wasmi",
+]
+
+[[package]]
 name = "opencode-kernel"
 version = "0.0.1"
 dependencies = [
@@ -4217,6 +4255,18 @@ dependencies = [
  "rune",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "opencode-world"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ureq",
+ "zstd",
 ]
 
 [[package]]

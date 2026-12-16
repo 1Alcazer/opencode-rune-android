@@ -333,7 +333,7 @@ impl SessionMenuHost for App {
 
     fn save_file(&mut self, options: FileDialogOptions, tx: &mut Tx, on_done: SaveFileDone) {
         #[cfg(not(target_arch = "wasm32"))]
-        tx.save_file(options, move |s: &mut App, answer, tx| {
+        tx.pick_save_file(options, move |s: &mut App, answer, tx| {
             on_done(s, answer.map_err(|e| e.0), tx);
         });
         #[cfg(target_arch = "wasm32")]

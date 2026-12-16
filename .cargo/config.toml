@@ -25,6 +25,9 @@ linker = "apps/desktop/scripts/link-order-linux.sh"
 [target.wasm32-unknown-unknown]
 rustflags = ["--cfg", "getrandom_backend=\"wasm_js\"", "-C", "target-feature=+simd128"]
 
+[target.aarch64-linux-android]
+rustflags = ["-C", "target-feature=+lse", "-C", "link-arg=-Wl,-z,max-page-size=16384"]
+
 # Bundled SQLite (opencode-storage) without what the store never uses: FTS3, R-tree,
 # dbstat, stat4, sessions, column metadata, extension loading, soundex, shared cache, the
 # deprecated API and malloc statistics. Every build (the farm's, CI's) takes it from here. FTS5

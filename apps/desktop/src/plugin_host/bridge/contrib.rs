@@ -53,7 +53,9 @@ pub fn sync(app: &App) {
 /// The plugins' tools on the app's client MCP (`rune_mcp::tools::catalog`). Open connections
 /// announce changes through `ClientMcp::set_tools` when `mcp_tools_generation` moves.
 pub fn mcp_tools() -> Vec<McpTool> {
-    MCP_TOOLS.lock().map(|t| t.clone()).unwrap_or_default()
+    let mut tools = MCP_TOOLS.lock().map(|t| t.clone()).unwrap_or_default();
+    tools.extend(crate::surfaces::intelligence::mcp_tools());
+    tools
 }
 
 /// Which list of plugin MCP tools `mcp_tools` returns: it changes when a plugin adds,

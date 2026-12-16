@@ -18,3 +18,9 @@ Native `aarch64-linux-android` standalone port of OpenCode Rune (`apps/desktop` 
 - `minSdk`: 26, `targetSdk`: 35 (`extractNativeLibs="true"`)
 - Size: `168.76 MiB`
 - SHA-256: `488fca568628a58f6411a6d018d956231cef39405954dadb501cbb7af077b5db`
+
+
+## v0.0.4-android-arm64 (2026-12-16)
+- Upgraded bundled engine to upstream **OpenCode 2.5.1** on **Bun 1.4.5 (`--smol`)** with native ARM64 `libopencode_pty.so`, `ripgrep 16.0.0`, `adb`, `busybox` POSIX applets, and `stage_opencode.py` automated W^X + 16KB ELF staging (`31.64 MiB` `opencode-engine.tar.gz`).
+- Added `com.agy`-style zero-root device control suite: Shizuku v11–v13 binder IPC (`moe.shizuku.privileged.api`), Wireless ADB (`adb` + `NsdManager` auto-discovery), `OpencodeControlServer` loopback bridge, `libopencode_ctl.so` (`rish`, `opencode-ctl`, `xdg-open`, `open`), `OpencodeFileProvider`, and `ControlPanelDialog` Plug & Play onboarding (All-Files Access, battery exemption, Shizuku, Wireless ADB pairing).
+- Added API presets for DeepSeek Anthropic-compatible endpoint and local ARM64 servers (`127.0.0.1:8080`), plus `[profile.release-android]` stripped ARM64 LSE LTO binary (`target/android/opencode-rune-arm64.apk`, 134.49 MiB).

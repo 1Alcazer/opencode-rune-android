@@ -156,20 +156,13 @@ pub trait TimelineHost: Sized + 'static {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let options = rune::FileDialogOptions { title: opencode_i18n::t!("rune.scale.save").into(), file_name: Some("output.txt".into()), ..Default::default() };
-            tx.save_file(options, move |s: &mut Self, answer, _| match answer {
-                Ok(Some(path)) => {
+            tx.pick_save_file(options, move |s: &mut Self, answer, _| match answer {
+                Ok(Some(handle)) => {
                     let report = s.output_save_reporter();
                     if let Err(e) = rune::task::spawn("save-tool-output", move || {
-                        use std::io::Write;
-                        let write = || -> std::io::Result<()> {
-                            let dir = path.parent().ok_or(std::io::ErrorKind::InvalidInput)?;
-                            let mut temp = tempfile::NamedTempFile::new_in(dir)?;
-                            temp.write_all(raw.as_bytes())?;
-                            temp.as_file().sync_all()?;
-                            temp.persist(path)?;
-                            Ok(())
-                        };
-                        if let Err(e) = write() { report(e.to_string()); }
+                        if let Err(e) = handle.write_bytes(raw.as_bytes()) {
+                            report(e.to_string());
+                        }
                     }) { s.output_save_failed(e.to_string()); }
                 }
                 Err(e) => s.output_save_failed(e.to_string()),

@@ -168,6 +168,14 @@ impl NarrowHost for App {
         App::open_settings(self);
     }
 
+    fn open_intelligence(&mut self, tab: &str, tx: &mut Tx) {
+        match tab {
+            "worlds" => self.open_worlds(tx),
+            "jit" => self.open_jit(tx),
+            _ => self.open_cordis(tx),
+        }
+    }
+
     fn new_session(&mut self, tx: &mut Tx) {
         App::new_session(self, tx);
     }

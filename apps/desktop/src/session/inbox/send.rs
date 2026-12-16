@@ -118,6 +118,22 @@ impl App {
             Some((_, args)) => args.clone(),
             None => opencode_kit::quote::model_text(&attachments::path_lines(&wire.text, &refs), &quotes),
         };
+        let pre_session = match &*self.route {
+            crate::Route::Session { id, .. } => id.clone(),
+            _ => "draft".to_owned(),
+        };
+        let text = if command.is_none() {
+            match crate::surfaces::intelligence::on_before_prompt(self, &pre_session, &text) {
+                Ok(t) => t,
+                Err(reason) => {
+                    self.composer_ext.attach.paths = refs;
+                    crate::status_toast::fail(self, "Blocked by Cordis", reason);
+                    return;
+                }
+            }
+        } else {
+            text
+        };
         // A prompt of only quotes leaves from its first quote's chip; any other from its words.
         let from = match self.kernel.slots.get(&crate::quote::QUOTE).items.first() {
             Some(q) if wire.display.trim().is_empty() => format!("{}/card/title", crate::quote_cards::chip_key(q.key)),
@@ -224,6 +240,7 @@ impl App {
                 if staged {
                     self.commit_staged_revert(&id);
                 }
+                crate::surfaces::intelligence::on_turn_step(self, &id, &text);
                 local
             }
             Source::Fixture => {

@@ -398,7 +398,7 @@ fn drop_icon_files(s: &mut dyn SettingsHost, files: &[std::path::PathBuf], tx: &
     let Some(path) = files.first() else { return };
     let dir = s.settings_pages().project.dir.clone();
     let Some(id) = project(s, &dir).map(|x| x.id.clone()) else { return };
-    read_icon(s, &id, path, tx);
+    read_icon_handle(s, &id, &rune::FileHandle::from_path(path), tx);
 }
 
 fn icon_button<H: SettingsHost + 'static>(s: &H, p: &Pal, x: &Project) -> El {
@@ -690,30 +690,48 @@ fn choose_icon<H: SettingsHost + 'static>(id: &str, tx: &mut Tx) {
     let id = id.to_owned();
     let options = rune::FileDialogOptions { title: t!("dialog.project.edit.icon.alt").into(), ..Default::default() }
         .filter(t!("rune.dialog.images"), &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "ico"]);
-    tx.open_file(options, move |s: &mut H, result, tx: &mut Tx| {
-        if let Ok(Some(path)) = result {
-            read_icon(s, &id, &path, tx);
+    tx.pick_file(options, move |s: &mut H, result, tx: &mut Tx| {
+        if let Ok(Some(handle)) = result {
+            read_icon_handle(s, &id, &handle, tx);
         }
     });
 }
 
-fn read_icon(s: &mut dyn SettingsHost, id: &str, path: &std::path::Path, tx: &mut Tx) {
-    let Ok(bytes) = std::fs::read(path) else {
+fn read_icon_handle(s: &mut dyn SettingsHost, id: &str, handle: &rune::FileHandle, tx: &mut Tx) {
+    let Ok(bytes) = handle.read_bytes() else {
         s.settings_pages_mut().project.failed.push(Field::Icon);
         return;
     };
-    let mime = match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
-        Some("png") => "image/png",
-        Some("jpg" | "jpeg") => "image/jpeg",
-        Some("gif") => "image/gif",
-        Some("webp") => "image/webp",
-        Some("svg") => "image/svg+xml",
-        Some("bmp") => "image/bmp",
-        Some("ico") => "image/x-icon",
-        _ => {
-            s.settings_pages_mut().project.failed.push(Field::Icon);
-            return;
+    let ext_mime = std::path::Path::new(handle.name())
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+        .and_then(|ext| match ext.as_str() {
+            "png" => Some("image/png"),
+            "jpg" | "jpeg" => Some("image/jpeg"),
+            "gif" => Some("image/gif"),
+            "webp" => Some("image/webp"),
+            "svg" => Some("image/svg+xml"),
+            "bmp" => Some("image/bmp"),
+            "ico" => Some("image/x-icon"),
+            _ => None,
+        });
+    let mime = ext_mime.or_else(|| {
+        if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            Some("image/png")
+        } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+            Some("image/jpeg")
+        } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+            Some("image/gif")
+        } else if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+            Some("image/webp")
+        } else {
+            None
         }
+    });
+    let Some(mime) = mime else {
+        s.settings_pages_mut().project.failed.push(Field::Icon);
+        return;
     };
     let url = format!("data:{mime};base64,{}", encode_base64(&bytes));
     set_icon(s, id, Some(url), tx);

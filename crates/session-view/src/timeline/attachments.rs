@@ -95,9 +95,9 @@ fn open<S: TimelineHost>(s: &mut S, f: &Attachment, tx: &mut Tx) {
     let Some(bytes) = s.media_store().bytes(f) else { return };
     let name = opencode_kit::path::basename(&f.name);
     let options = FileDialogOptions { file_name: Some(if name.is_empty() { "attachment".into() } else { name.to_owned() }), ..Default::default() };
-    tx.save_file(options, move |_: &mut S, answer, _| {
-        if let Ok(Some(path)) = answer
-            && let Err(e) = std::fs::write(&path, &bytes)
+    tx.pick_save_file(options, move |_: &mut S, answer, _| {
+        if let Ok(Some(handle)) = answer
+            && let Err(e) = handle.write_bytes(&bytes)
         {
             eprintln!("save attachment: {e}");
         }
