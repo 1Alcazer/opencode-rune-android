@@ -8,7 +8,25 @@
   </a>
 </p>
 
-<h3 align="center">OpenCode (Rune)</h3>
+<h3 align="center">OpenCode (Rune) — Native Android ARM64 Port</h3>
+
+<p align="center">
+  <a href="https://github.com/1Alcazer/opencode-rune-android/releases/latest">
+    <img src="https://img.shields.io/github/v/release/1Alcazer/opencode-rune-android?style=for-the-badge&color=5B7CFA" alt="Latest Android Release" />
+  </a>
+  <a href="https://github.com/1Alcazer/opencode-rune-android/releases/download/v0.0.4-android-arm64/opencode-rune-arm64.apk">
+    <img src="https://img.shields.io/badge/Download-ARM64_APK_(134.49_MiB)-4ADE80?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" />
+  </a>
+  <img src="https://img.shields.io/badge/Engine-OpenCode_2.5.1_%2B_Bun_1.4.5_--smol-242424?style=for-the-badge" alt="OpenCode 2.5.1 + Bun 1.4.5" />
+  <img src="https://img.shields.io/badge/Access-Zero--Root_Shizuku_%2B_ADB-F59E0B?style=for-the-badge" alt="Zero-Root Shizuku + ADB" />
+</p>
+
+> **Android ARM64 Release (`v0.0.4-android-arm64`) Highlights — See [`ANDROID_PORT.md`](ANDROID_PORT.md)**
+> - **50% Leaner Native Bundle:** Upgraded to upstream **OpenCode `2.5.1`** on **Bun `1.4.5` (`--smol`)** + `libopencode_pty.so`, `ripgrep 16.0.0`, `adb 1.0.41`, and `busybox` POSIX tools (`144 MiB` `jniLibs` down from `289 MiB`, `31.64 MiB` `opencode-engine.tar.gz`, `99 MiB` stripped Rust `libopencode_android.so` with 16KB ELF `p_align=0x4000`).
+> - **Zero-Root `uid=2000` Device Control Suite:** Shizuku v11–v13 IPC, `NsdManager` Wireless ADB discovery, `OpencodeControlServer`, `libopencode_ctl.so` (`rish`, `opencode-ctl`, `xdg-open`, `open`), and a floating `CTL` panel for 1-tap All-Files Access, battery exemption, Shizuku auth, and Wireless Debugging pairing.
+> - **New Rust Modules & Benchmarks:** Ships `opencode-cordis`, `opencode-jit`, `opencode-world`, and `intelligence`; measured **`409 ms`** cold archive extract and **`714 ms`** cold CLI startup on Android ARM64 Bionic.
+
+---
 
 <p align="center">
   OpenCode Desktop, rewritten from scratch in Rust on <a href="https://github.com/anomalyco/rune">Rune</a>.<br>
