@@ -14,17 +14,19 @@
   <a href="https://github.com/1Alcazer/opencode-rune-android/releases/latest">
     <img src="https://img.shields.io/github/v/release/1Alcazer/opencode-rune-android?style=for-the-badge&color=5B7CFA" alt="Latest Android Release" />
   </a>
-  <a href="https://github.com/1Alcazer/opencode-rune-android/releases/download/v0.0.4-android-arm64/opencode-rune-arm64.apk">
-    <img src="https://img.shields.io/badge/Download-ARM64_APK_(134.49_MiB)-4ADE80?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" />
+  <a href="https://github.com/1Alcazer/opencode-rune-android/releases/download/v0.0.5-android-arm64/opencode-rune-arm64.apk">
+    <img src="https://img.shields.io/badge/Download-ARM64_APK_(134.98_MiB)-4ADE80?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" />
   </a>
   <img src="https://img.shields.io/badge/Engine-OpenCode_2.5.1_%2B_Bun_1.4.5_--smol-242424?style=for-the-badge" alt="OpenCode 2.5.1 + Bun 1.4.5" />
   <img src="https://img.shields.io/badge/Access-Zero--Root_Shizuku_%2B_ADB-F59E0B?style=for-the-badge" alt="Zero-Root Shizuku + ADB" />
 </p>
 
-> **Android ARM64 Release (`v0.0.4-android-arm64`) Highlights — See [`ANDROID_PORT.md`](ANDROID_PORT.md)**
-> - **50% Leaner Native Bundle:** Upgraded to upstream **OpenCode `2.5.1`** on **Bun `1.4.5` (`--smol`)** + `libopencode_pty.so`, `ripgrep 16.0.0`, `adb 1.0.41`, and `busybox` POSIX tools (`144 MiB` `jniLibs` down from `289 MiB`, `31.64 MiB` `opencode-engine.tar.gz`, `99 MiB` stripped Rust `libopencode_android.so` with 16KB ELF `p_align=0x4000`).
-> - **Zero-Root `uid=2000` Device Control Suite:** Shizuku v11–v13 IPC, `NsdManager` Wireless ADB discovery, `OpencodeControlServer`, `libopencode_ctl.so` (`rish`, `opencode-ctl`, `xdg-open`, `open`), and a floating `CTL` panel for 1-tap All-Files Access, battery exemption, Shizuku auth, and Wireless Debugging pairing.
-> - **New Rust Modules & Benchmarks:** Ships `opencode-cordis`, `opencode-jit`, `opencode-world`, and `intelligence`; measured **`409 ms`** cold archive extract and **`714 ms`** cold CLI startup on Android ARM64 Bionic.
+> **Android ARM64 Release (`v0.0.5-android-arm64`) Highlights — See [`ANDROID_PORT.md`](ANDROID_PORT.md)**
+> - **Reliability root fix:** Adopts standard `state/opencode/service.json` on Android (fixes stuck "Waiting for connection…", "No model results", duplicate `serve --service` spawns, and orphan servers); auto-reconnects after drops.
+> - **Long-session stability:** Foreground service uses Android `specialUse` FGS type so Android 15 no longer kills the server after 6 hours.
+> - **Leaner mobile UI:** Removed floating `CTL` badge, first-launch setup dialog, Cordis/Worlds/JIT drawer buttons, and Android composer agent/Build/Xhigh/speed chips.
+> - **Battery & security:** NSD/Shizuku discovery runs only on demand (NSD stops after 20 s); local service binds `127.0.0.1` only; cleartext limited to loopback; backups/transfer disabled; control bridge loopback + random Bearer token.
+> - **Native ARM64 build:** OpenCode `2.5.1` + Bun `1.4.5` (`--smol`), Rust `libopencode_android.so` built with `release-android` thin-LTO profile, 16 KB aligned libs, signed APK built in GitHub Actions.
 
 ---
 
