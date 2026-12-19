@@ -46,45 +46,8 @@ CACHE_DIR = Path(
     os.environ.get("OPENCODE_STAGE_CACHE", str(Path.home() / ".cache" / "opencode-android"))
 )
 
-# Prebuilt Bionic ARM64 libraries reused from the previous verified release APK.
-REUSED_FROM_APK = {
-    "libbun.so",
-    "libopencode_pty.so",
-    "libopencode_rg.so",
-    "libadb.so",
-    "libbusybox_cli.so",
-    "libpcre2-8_0.so",
-    "libz-1.so",
-    "libcrypto-3.so",
-    "libssl-3.so",
-    "libicudata-79.so",
-    "libicui18n-79.so",
-    "libicuuc-79.so",
-    "libbusybox_1_38_0.so",
-    "libbz2_1_0.so",
-    "libzstd-1.so",
-    "liblzma_5.so",
-    "libexpat-1.so",
-    "libxxhash_0.so",
-    "libcom_err_3.so",
-    "libgssapi_krb5_2.so",
-    "libk5crypto_3.so",
-    "libkrb5_3.so",
-    "libkrb5support_0.so",
-    "libglib-2.0_0.so",
-    "libbrotlidec-1.so",
-    "libbrotlicommon-1.so",
-    "libnghttp2_14.so",
-    "libnghttp3-9.so",
-    "libssh2_1.so",
-    "libidn2_0.so",
-    "libunistring_5.so",
-    "libandroid-support.so",
-    "libiconv.so",
-    "liblz4.so",
-    "libresolv.so",
-}
-# Skip the libraries we rebuild ourselves.
+# Libraries we rebuild ourselves (everything else under lib/arm64-v8a in the
+# previous verified release APK is reused verbatim: bun, pty, rg, adb, busybox + deps).
 REBUILT = {
     "libopencode_android.so",
     "libc++_shared.so",
@@ -146,48 +109,38 @@ def compile_native_helpers(ndk: Path) -> None:
     print("Compiled native C helpers with NDK clang")
 
 
-def stage_engine_from_deb() -> None:
-    oc_deb = download_cached(OPENCODE_DEB_URL, "opencode_2.5.1_aarch64.deb", 1_000_000)
-    with tempfile.TemporaryDirectory(prefix="oc-ci-stage-") as td_s:
-        td = Path(td_s)
-        subprocess.run(["dpkg-deb", "-x", str(oc_deb), str(td / "oc")], check=True)
-        oc_dir = td / "oc/data/data/com.termux/files/usr/lib/opencode"
-        if not (oc_dir / "index.js").is_file():
-            raise RuntimeError(f"opencode deb extraction failed: {oc_dir}")
-        for junk in (
-            list(oc_dir.glob("*.dylib"))
-            + list(oc_dir.glob("*.dll"))
-            + list(oc_dir.glob("libopentui*"))
-            + list(oc_dir.glob("watcher.node"))
-            + list(oc_dir.glob("opencode-pty-*"))
-        ):
-            junk.unlink(missing_ok=True)
-        legacy.rewrite_opencode_js(oc_dir)
-        legacy.pack_opencode_engine(oc_dir)
-    _ = hashlib  # keep import for parity with stage_opencode
-
-
-def stage_prebuilt_tools() -> None:
+def stage_from_previous_apk() -> None:
+    """Reuse the verified OpenCode 2.5.1 engine archive and Bionic tool libraries
+    from the previous release APK (the upstream Termux deb URL has expired)."""
     apk = download_cached(PREVIOUS_APK_URL, "opencode-rune-v0.0.4-arm64.apk", 20_000_000)
     copied = 0
-    missing: list[str] = []
+    assets_done = 0
     with zipfile.ZipFile(apk) as zf:
-        names = set(zf.namelist())
-        for lib in sorted(REUSED_FROM_APK):
-            entry = f"lib/arm64-v8a/{lib}"
-            if entry not in names:
-                missing.append(lib)
-                continue
-            dst = JNI_DIR / lib
-            if dst.exists():
-                continue
-            with zf.open(entry) as src, open(dst, "wb") as out:
-                shutil.copyfileobj(src, out)
-            dst.chmod(0o755)
-            copied += 1
-    if missing:
-        print("Note: libraries absent from previous APK: " + ", ".join(missing))
-    print(f"Staged {copied} prebuilt Bionic libraries from v0.0.4 APK")
+        for entry in zf.namelist():
+            if entry.startswith("lib/arm64-v8a/") and entry.endswith(".so"):
+                name = entry.rsplit("/", 1)[-1]
+                if name in REBUILT:
+                    continue
+                dst = JNI_DIR / name
+                with zf.open(entry) as src, open(dst, "wb") as out:
+                    shutil.copyfileobj(src, out)
+                dst.chmod(0o755)
+                copied += 1
+            elif entry in (
+                "assets/opencode-engine.tar.gz",
+                "assets/opencode-engine.manifest.json",
+                "assets/cert.pem",
+            ):
+                ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+                dst = ASSETS_DIR / entry.rsplit("/", 1)[-1]
+                with zf.open(entry) as src, open(dst, "wb") as out:
+                    shutil.copyfileobj(src, out)
+                assets_done += 1
+    if not (ASSETS_DIR / "opencode-engine.tar.gz").is_file():
+        raise RuntimeError("opencode-engine.tar.gz missing from previous APK")
+    if not (ASSETS_DIR / "opencode-engine.manifest.json").is_file():
+        raise RuntimeError("opencode-engine.manifest.json missing from previous APK")
+    print(f"Staged {copied} prebuilt Bionic libraries and {assets_done} assets from v0.0.4 APK")
 
 
 def verify_jni() -> None:
@@ -227,8 +180,7 @@ def main() -> None:
         if p.exists():
             p.unlink()
     ndk = find_ndk()
-    stage_prebuilt_tools()
-    stage_engine_from_deb()
+    stage_from_previous_apk()
     compile_native_helpers(ndk)
     verify_jni()
 
