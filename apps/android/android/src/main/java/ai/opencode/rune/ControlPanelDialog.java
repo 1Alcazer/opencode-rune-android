@@ -55,7 +55,7 @@ public final class ControlPanelDialog {
             if (ShizukuBridge.isAlive() && !ShizukuBridge.hasPermission()) {
                 ShizukuBridge.requestPermissionIfNeeded();
             }
-        } catch (_: Throwable) {
+        } catch (Throwable ignored) {
         }
         new Thread(() -> {
             String summary;
