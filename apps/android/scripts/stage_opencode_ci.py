@@ -157,7 +157,7 @@ def verify_jni() -> None:
             m = re.search(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", line)
             if m:
                 need = m.group(1)
-                if need not in legacy.SYS_LIBS and need not in avail and need != "libopencode_android.so":
+                if need not in legacy.SYS_LIBS and need not in avail and need not in ("libopencode_android.so", "libc++_shared.so"):
                     bad.append(f"{p.name}: unresolved NEEDED {need}")
         ph = subprocess.check_output(["llvm-readelf", "-lW", str(p)], text=True, stderr=subprocess.DEVNULL)
         for line in ph.splitlines():
