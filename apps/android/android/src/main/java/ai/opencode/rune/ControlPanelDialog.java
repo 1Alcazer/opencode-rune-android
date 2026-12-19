@@ -49,6 +49,14 @@ public final class ControlPanelDialog {
 
     public static void showControlPanel(Activity act) {
         if (act == null || act.isFinishing()) return;
+        // Start device-control discovery only when the panel is opened (saves battery).
+        try {
+            AdbBridge.startDiscovery(act.getApplicationContext());
+            if (ShizukuBridge.isAlive() && !ShizukuBridge.hasPermission()) {
+                ShizukuBridge.requestPermissionIfNeeded();
+            }
+        } catch (_: Throwable) {
+        }
         new Thread(() -> {
             String summary;
             boolean allFiles = Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager();

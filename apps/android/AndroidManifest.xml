@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="ai.opencode.rune"
-    android:versionCode="4"
-    android:versionName="0.0.4">
+    android:versionCode="5"
+    android:versionName="0.0.5">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -36,7 +36,11 @@
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
         android:extractNativeLibs="true"
         android:requestLegacyExternalStorage="true"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:hasCode="true">
         <activity
             android:name="ai.opencode.rune.OpencodeActivity"

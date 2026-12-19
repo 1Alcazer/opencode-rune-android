@@ -1,0 +1,167 @@
+name: Build Android ARM64 APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Optional existing release tag to upload the APK to (e.g. v0.0.5-android-arm64)
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - "apps/android/**"
+      - "apps/desktop/**"
+      - "crates/**"
+      - "features/**"
+      - "plugins/**"
+      - "patches/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".cargo/config.toml"
+      - ".github/workflows/android-build.yml"
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_INCREMENTAL: "0"
+  NDK_VERSION: "27.2.12479018"
+  BUILD_TOOLS_VERSION: "35.0.0"
+  ANDROID_PLATFORM: "android-35"
+  # Rune revision matching this opencode-rune code base (Nov 29 2026 dev branch).
+  RUNE_REV: "c92399f51528be7fd49a7d9937865f9037f44337"
+  OPENCODE_RUNE_BUILD_CHANNEL: "stable"
+  OPENCODE_RUNE_VERSION: "0.0.5"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      ANDROID_SDK_ROOT: ${{ runner.temp }}/android-sdk
+      ANDROID_HOME: ${{ runner.temp }}/android-sdk
+      ANDROID_NDK_HOME: ${{ runner.temp }}/android-sdk/ndk/27.2.12479018
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout sibling Rune checkout
+        run: |
+          set -euo pipefail
+          rm -rf ../rune
+          git init ../rune
+          git -C ../rune remote add origin https://github.com/anomalyco/rune.git
+          git -C ../rune fetch --depth 1 origin "$RUNE_REV"
+          git -C ../rune checkout --detach FETCH_HEAD
+          test -f ../rune/crates/rune/Cargo.toml
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg unzip zip python3 curl ca-certificates
+
+      - name: Set up Android SDK, NDK and build tools
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_SDK_ROOT"
+          mkdir -p "$SDK/cmdline-tools"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
+          unzip -q /tmp/cmdline-tools.zip -d "$SDK/cmdline-tools"
+          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses >/dev/null
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
+            "platforms;$ANDROID_PLATFORM" \
+            "build-tools;$BUILD_TOOLS_VERSION" \
+            "ndk;$NDK_VERSION"
+          echo "$SDK/build-tools/$BUILD_TOOLS_VERSION" >> "$GITHUB_PATH"
+          echo "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Install Kotlin compiler
+        run: |
+          set -euo pipefail
+          KOTLIN_VERSION="2.1.0"
+          curl -fsSL "https://github.com/JetBrains/kotlin/releases/download/v${KOTLIN_VERSION}/kotlin-compiler-${KOTLIN_VERSION}.zip" -o /tmp/kotlin.zip
+          rm -rf "$HOME/kotlinc"
+          unzip -q /tmp/kotlin.zip -d "$HOME"
+          echo "$HOME/kotlinc/bin" >> "$GITHUB_PATH"
+
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-linux-android
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: android-arm64
+          workspaces: ". -> target"
+
+      - name: Cache Android staging downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/opencode-android
+          key: opencode-android-stage-v1
+
+      - name: Cache signing keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/opencode-debug.keystore
+          key: opencode-android-debug-keystore-v1
+
+      - name: Stage OpenCode engine and native helpers
+        run: python3 apps/android/scripts/stage_opencode_ci.py
+
+      - name: Build libopencode_android.so (aarch64-linux-android)
+        env:
+          CC_aarch64_linux_android: ${{ env.ANDROID_NDK_HOME }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
+          CXX_aarch64_linux_android: ${{ env.ANDROID_NDK_HOME }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++
+          AR_aarch64_linux_android: ${{ env.ANDROID_NDK_HOME }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ env.ANDROID_NDK_HOME }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang
+        run: |
+          set -euo pipefail
+          cargo build --profile release-android -p opencode-android --target aarch64-linux-android
+
+      - name: Package and sign APK
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_NDK_HOME"
+          LIBCXX="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+          mkdir -p "$HOME/.android" target/android
+          python3 apps/android/scripts/build_apk.py \
+            --repo "$PWD" \
+            --rune "$PWD/../rune" \
+            --so "$PWD/target/aarch64-linux-android/release-android/libopencode_android.so" \
+            --libcxx "$LIBCXX" \
+            --android-jar "$ANDROID_HOME/platforms/$ANDROID_PLATFORM/android.jar" \
+            --kotlin-stdlib "$HOME/kotlinc/lib/kotlin-stdlib.jar" \
+            --out "$PWD/target/android/opencode-rune-arm64.apk" \
+            --keystore "$HOME/.android/opencode-debug.keystore"
+          sha256sum target/android/opencode-rune-arm64.apk | tee target/android/opencode-rune-arm64.apk.sha256
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-rune-android-arm64
+          path: |
+            target/android/opencode-rune-arm64.apk
+            target/android/opencode-rune-arm64.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload APK to GitHub release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" \
+            target/android/opencode-rune-arm64.apk \
+            target/android/opencode-rune-arm64.apk.sha256 \
+            --clobber

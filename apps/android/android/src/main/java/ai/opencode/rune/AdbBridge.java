@@ -36,6 +36,9 @@ public final class AdbBridge {
     });
 
     private static volatile boolean discoveryStarted = false;
+    private static volatile NsdManager nsdManager;
+    private static volatile NsdManager.DiscoveryListener connectListener;
+    private static volatile NsdManager.DiscoveryListener pairingListener;
     private static volatile String discoveredConnectTarget = "";
     private static volatile String discoveredPairingTarget = "";
 
@@ -51,11 +54,43 @@ public final class AdbBridge {
                         .getSystemService(Context.NSD_SERVICE);
                 if (nsd == null) return;
                 discoveryStarted = true;
-                nsd.discoverServices(TYPE_CONNECT, NsdManager.PROTOCOL_DNS_SD, makeDiscoveryListener(nsd, false));
-                nsd.discoverServices(TYPE_PAIRING, NsdManager.PROTOCOL_DNS_SD, makeDiscoveryListener(nsd, true));
+                nsdManager = nsd;
+                connectListener = makeDiscoveryListener(nsd, false);
+                pairingListener = makeDiscoveryListener(nsd, true);
+                nsd.discoverServices(TYPE_CONNECT, NsdManager.PROTOCOL_DNS_SD, connectListener);
+                nsd.discoverServices(TYPE_PAIRING, NsdManager.PROTOCOL_DNS_SD, pairingListener);
+                // Bounded discovery window: stop NSD multicast after 20 s instead of leaving
+                // it running for the lifetime of the process (saves battery).
+                Thread timeout = new Thread(() -> {
+                    try {
+                        Thread.sleep(20_000L);
+                    } catch (InterruptedException ignored) {
+                    }
+                    stopDiscovery();
+                }, "opencode-adb-nsd-timeout");
+                timeout.setDaemon(true);
+                timeout.start();
             } catch (Throwable e) {
+                discoveryStarted = false;
                 Log.w(TAG, "NSD discovery unavailable: " + e.getMessage());
             }
+        }
+    }
+
+    public static void stopDiscovery() {
+        synchronized (AdbBridge.class) {
+            if (!discoveryStarted) return;
+            discoveryStarted = false;
+            try {
+                NsdManager nsd = nsdManager;
+                if (nsd != null) {
+                    if (connectListener != null) nsd.stopServiceDiscovery(connectListener);
+                    if (pairingListener != null) nsd.stopServiceDiscovery(pairingListener);
+                }
+            } catch (Throwable ignored) {
+            }
+            connectListener = null;
+            pairingListener = null;
         }
     }
 

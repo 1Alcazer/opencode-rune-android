@@ -317,8 +317,13 @@ fn registration_file(reuse: bool, isolated: bool) -> Option<PathBuf> {
     let local = std::env::var_os("OPENCODE_DESKTOP_SERVER_CHANNEL").is_some_and(|v| v == "local");
     let name = if local {
         "service-local.json"
-    } else if cfg!(target_os = "android") && cli::android_bundled_cli().is_some() {
-        "service-android-termux.json"
+    } else if cfg!(target_os = "android") {
+        // Bundled OpenCode 2.5.x on Android writes the standard registration file. Older
+        // Termux-based builds wrote service-android-termux.json; read that only when the
+        // standard file is absent.
+        let standard = state.join("opencode").join("service.json");
+        let legacy = state.join("opencode").join("service-android-termux.json");
+        if !standard.exists() && legacy.exists() { "service-android-termux.json" } else { "service.json" }
     } else {
         "service.json"
     };
@@ -348,6 +353,11 @@ fn ensure_service(mode: ConnectMode, disposed: &AtomicBool) -> Result<HttpBase, 
         command.push("0.0.0.0".into());
         command.push("--port".into());
         command.push(0x0c0c_u16.to_string());
+    } else {
+        // Keep the local background service bound to loopback only so it is never reachable
+        // from the network (LAN/ADB/USB), even on Android where Wi-Fi is often shared.
+        command.push("--hostname".into());
+        command.push("127.0.0.1".into());
     }
 
     let run = |req_version: Option<&str>| {

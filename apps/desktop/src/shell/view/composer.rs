@@ -361,7 +361,9 @@ fn toolbar_items(s: &App, p: &Pal, scope: &str, queues: bool) -> Vec<El> {
     } else {
         model::capitalize(&model.variant)
     };
-    let agent = (s.settings.show_agent || s.subagent_page().is_some()).then(|| model::capitalize(&selected.agent));
+    // Android's narrow UI keeps the composer bar minimal: model + add + send.
+    let simple_ui = cfg!(target_os = "android");
+    let agent = (!simple_ui && (s.settings.show_agent || s.subagent_page().is_some())).then(|| model::capitalize(&selected.agent));
     let model_name = s.composer_ext.pickers.composer_model_name(&model);
     let provider = s.composer_ext.pickers.provider_label(&model);
     // What the model's button measures to: the provider, its slash's 6 pt either side, the name.
@@ -380,7 +382,7 @@ fn toolbar_items(s: &App, p: &Pal, scope: &str, queues: bool) -> Vec<El> {
     let speed = s.speed_shown().then(|| model::capitalize(&s.picker_current(Kind::Speed)));
     let fold_with = |effort: Option<&str>| folds(s, scope, agent.as_deref(), &model_label, [effort, speed.as_deref()], mic.is_some(), dictating);
     let fold = fold_with(s.has_effort().then_some(effort.as_str()).filter(|_| !default_effort));
-    let effort_shows = s.has_effort() && fold.effort && (!default_effort || fold_with(Some(effort.as_str())) == fold);
+    let effort_shows = !simple_ui && s.has_effort() && fold.effort && (!default_effort || fold_with(Some(effort.as_str())) == fold);
     let agent = agent.and_then(|name| match fold.agent {
         Agent::Name => Some(picker_trigger(s, p, Kind::Agent, &name, p.muted, fold.chevrons)),
         Agent::Icon => Some(agent_icon(s, p, &name)),
@@ -393,7 +395,7 @@ fn toolbar_items(s: &App, p: &Pal, scope: &str, queues: bool) -> Vec<El> {
     if effort_shows {
         out.push(hidden(session_view::pickers::view::effort_trigger(s, p, &model.variant, fold.chevrons)));
     }
-    if speed.is_some() && fold.effort {
+    if !simple_ui && speed.is_some() && fold.effort {
         out.push(hidden(session_view::pickers::view::speed_trigger(s, p, fold.chevrons)));
     }
     // Shell mode has no other delivery, and its Exit stands where that hint would.

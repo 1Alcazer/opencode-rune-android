@@ -137,26 +137,14 @@ class OpencodeActivity : RuneActivity() {
         nativeInitTls(applicationContext)
         startServerService()
 
-        AdbBridge.startDiscovery(applicationContext)
-        Thread {
-            ShizukuBridge.requestPermissionIfNeeded()
-            AdbBridge.autoConnectIfNeeded(applicationContext)
-        }.start()
-
         super.onCreate(savedInstanceState)
-        attachControlBadge()
         requestRuntimePermissionsOnce()
-        mainHandler.postDelayed({ ControlPanelDialog.showQuickSetupIfNeeded(this) }, 800)
+        // Device-control discovery (NSD / Shizuku) is started on demand from the control
+        // panel instead of on every launch/resume, so background launches stay cheap.
 
         if (intent?.getBooleanExtra(OpencodeServerService.EXTRA_OPEN_CONTROLS, false) == true) {
             mainHandler.postDelayed({ ControlPanelDialog.showControlPanel(this) }, 300)
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        AdbBridge.startDiscovery(applicationContext)
-        ShizukuBridge.requestPermissionIfNeeded()
     }
 
     override fun onNewIntent(intent: Intent?) {
