@@ -46,12 +46,33 @@ class OpencodeServerService : Service() {
             startForeground(
                 NOTIF_ID,
                 buildNotification(),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
         } else {
             startForeground(NOTIF_ID, buildNotification())
         }
         return START_STICKY
+    }
+
+    /**
+     * Android 15 calls this when a time-limited FGS type (e.g. dataSync) expires.
+     * specialUse has no limit; if the system still invokes it, keep the local server alive
+     * by re-promoting the notification instead of letting the process be torn down mid-turn.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            try {
+                startForeground(
+                    NOTIF_ID,
+                    buildNotification(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                )
+            } catch (_: Throwable) {
+                super.onTimeout(startId, fgsType)
+            }
+        } else {
+            super.onTimeout(startId, fgsType)
+        }
     }
 
     private fun ensureChannel() {
