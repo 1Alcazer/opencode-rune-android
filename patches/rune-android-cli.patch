@@ -1,0 +1,42 @@
+diff --git a/crates/rune/src/app.rs b/crates/rune/src/app.rs
+index e0dafb8..776979d 100644
+--- a/crates/rune/src/app.rs
++++ b/crates/rune/src/app.rs
+@@ -1274,9 +1274,7 @@ impl<S: 'static> App<S> {
+         #[cfg(target_arch = "wasm32")]
+         crate::tooling::started(self.try_run());
+         #[cfg(target_os = "android")]
+-        if let Err(err) = self.try_run() {
+-            eprintln!("rune: android host failed to start: {err}");
+-        }
++        crate::tooling::finish_start(self.try_run_android());
+         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+         crate::tooling::finish_start(self.try_run_start());
+     }
+@@ -1293,7 +1291,25 @@ impl<S: 'static> App<S> {
+ 
+     #[cfg(target_os = "android")]
+     pub fn try_run(self) -> Result<(), String> {
+-        crate::platform::android::run(self)
++        self.try_run_android().map_err(crate::tooling::StartError::message)
++    }
++
++    #[cfg(target_os = "android")]
++    fn try_run_android(mut self) -> Result<(), crate::tooling::StartError> {
++        let args = match self.argv.take() {
++            Some(argv) => Args::parse_from(argv),
++            None => Args::parse(),
++        };
++        if args.headless() {
++            #[cfg(any(feature = "tooling", debug_assertions))]
++            {
++                crate::render::discard_prewarm();
++                return crate::tooling::try_headless(self, args);
++            }
++            #[cfg(not(any(feature = "tooling", debug_assertions)))]
++            return Err(crate::tooling::StartError::Window(crate::tooling::WITHOUT_TOOLING.into()));
++        }
++        crate::platform::android::run(self).map_err(crate::tooling::StartError::Window)
+     }
+ 
+     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]

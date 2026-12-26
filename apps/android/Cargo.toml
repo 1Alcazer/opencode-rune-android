@@ -1,0 +1,23 @@
+[package]
+name = "opencode-android"
+version = "0.0.1"
+description = "Native ARM64 Android APK entrypoint for OpenCode Rune"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "opencode_android"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = { version = "0.22.4", default-features = false }
+mimalloc = { version = "0.1", default-features = false }
+opencode-desktop = { path = "../desktop", default-features = false, features = [] }
+procwatch.workspace = true
+rune.workspace = true
+rustls-platform-verifier = "0.7"
+zstd = { version = "0.13", default-features = false }
+
+[lints]
+workspace = true
